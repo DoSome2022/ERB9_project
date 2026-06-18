@@ -1,0 +1,7 @@
+<!-- config/templates/admin/breadcrumbs.html -->
+
+{% load i18n static %}
+<div class="breadcrumbs" style="display:flex; align-items:center; padding:8px 15px; font-size:0.9em;">
+  <a href="{% url 'admin:index' %}" style="text-decoration:none;">🏠 首頁</a>
+  {% if title %} <span style="margin:0 8px; color:#888;">»</span> <span>{{ title }}</span> {% endif %}
+</div>

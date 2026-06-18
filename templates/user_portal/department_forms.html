@@ -1,0 +1,79 @@
+{% extends "base_user.html" %}
+{% load static %}
+
+{% block content %}
+<style>
+  .bamboo-container { max-width: 800px; margin: 30px auto; position: relative; }
+  .bamboo-slip { background: linear-gradient(180deg, #f5e6c8 0%, #e8d4a8 50%, #dcc096 100%); border: 2px solid #b8965a; border-radius: 8px; margin-bottom: 15px; padding: 0; cursor: pointer; overflow: hidden; transition: all 0.5s ease; box-shadow: 0 3px 10px rgba(100,70,30,0.15); position: relative; }
+  .bamboo-slip::before { content: ''; position: absolute; left: 10px; top: 0; bottom: 0; width: 2px; background: rgba(139,0,0,0.1); }
+  .bamboo-slip::after { content: ''; position: absolute; right: 10px; top: 0; bottom: 0; width: 2px; background: rgba(139,0,0,0.1); }
+  .bamboo-header { padding: 18px 25px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; color: #5c3a1e; font-size: 1.1em; }
+  .bamboo-header .arrow { transition: transform 0.3s; font-size: 1.2em; }
+  .bamboo-slip.open .bamboo-header .arrow { transform: rotate(90deg); }
+  .bamboo-body { max-height: 0; overflow: hidden; transition: max-height 0.6s ease, padding 0.3s ease; padding: 0 25px; background: rgba(255,255,240,0.5); }
+  .bamboo-slip.open .bamboo-body { max-height: 300px; padding: 15px 25px; }
+  .bamboo-body p { color: #5c4a32; margin: 8px 0; }
+  .bamboo-body .btn-fill { display: inline-block; background: #8b0000; color: #fff; padding: 8px 20px; border: 1px solid #d4af37; border-radius: 4px; text-decoration: none; margin-top: 10px; cursor: pointer; }
+  .bamboo-body .btn-fill:hover { background: #5a0000; }
+  .dept-title { text-align: center; color: #8b0000; margin: 20px 0; font-size: 1.6em; }
+  .empty-msg { text-align: center; padding: 40px; color: #888; font-style: italic; }
+  .loading-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(30,20,10,0.8); z-index: 999; justify-content: center; align-items: center; flex-direction: column; }
+  .loading-overlay.active { display: flex; }
+  .loading-text { color: #f5e6c8; font-size: 1.4em; margin-top: 20px; font-family: "KaiTi",serif; }
+  .scroll-unroll { width: 200px; height: 6px; background: #d4af37; border-radius: 3px; animation: unroll 1.5s ease-in-out infinite; }
+  @keyframes unroll { 0% { width: 0; } 50% { width: 200px; } 100% { width: 0; } }
+</style>
+
+<h1 class="dept-title">📜 {{ department.name }} - 可用表格</h1>
+<p style="text-align:center; color:#5c4a32;">點擊竹简展开查看表格詳情</p>
+
+<div class="bamboo-container">
+    {% if forms %}
+        {% for form in forms %}
+        <div class="bamboo-slip" onclick="toggleBamboo(this)">
+            <div class="bamboo-header">
+                <span>📋 {{ form.name }}</span>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="bamboo-body">
+                <p>{{ form.description|default:"暂無描述" }}</p>
+                <p>📝 {{ form.fields.count }} 個字段</p>
+                <!-- ✅ 修复：使用 data-url 传递 URL，避免 JS 语法冲突 -->
+                <a class="btn-fill" data-url="{% url 'user_portal:fill_form' department.pk form.pk %}">📝 填写表格</a>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p class="empty-msg">📭 該部門暂無可用的表格。</p>
+    {% endif %}
+</div>
+
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="scroll-unroll"></div>
+    <div class="loading-text">📜 竹簡展开中...</div>
+</div>
+
+<script>
+function toggleBamboo(el) {
+    el.classList.toggle('open');
+}
+
+// ✅ 修复：通过 data-url 属性获取 URL
+document.querySelectorAll('.btn-fill').forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        var url = this.getAttribute('data-url');
+        if (url) {
+            showLoadingAndRedirect(url);
+        }
+    });
+});
+
+function showLoadingAndRedirect(url) {
+    document.getElementById('loadingOverlay').classList.add('active');
+    setTimeout(function() {
+        window.location.href = url;
+    }, 1500);
+}
+</script>
+{% endblock %}

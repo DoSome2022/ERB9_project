@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ presentation.title }} - 播放中</title>
+    <!-- 引入 Reveal.js 的 CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js/dist/reveal.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js/dist/theme/black.css">
+    
+    <style>
+        /* ✨ 自定義控制按鈕的樣式 */
+        .custom-controls {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 9999; /* 確保按鈕在最上層，不會被 Reveal 遮住 */
+            display: flex;
+            gap: 15px;
+        }
+
+        .control-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            padding: 15px 25px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 18px;
+            backdrop-filter: blur(5px); /* 磨砂玻璃效果 */
+            transition: all 0.3s ease;
+            user-select: none;
+        }
+
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.4);
+            transform: scale(1.1);
+        }
+
+        .exit-btn {
+            background: rgba(255, 0, 0, 0.3);
+            border-color: rgba(25 0, 0, 0.5);
+        }
+
+        .exit-btn:hover {
+            background: rgba(255, 0, 0, 0.5);
+        }
+    </style>
+</head>
+<body>
+
+<!-- ✨ 1. 自定義控制按鈕介面 -->
+<div class="custom-controls">
+    <!-- 上一頁 -->
+    <button class="control-btn" onclick="prevSlide()" title="上一頁">⬅️</button>
+    
+    <!-- 下一頁 -->
+    <button class="control-btn" onclick="nextSlide()" title="下一頁">➡️</button>
+    
+    <!-- 退出按鈕 (跳轉回列表頁) -->
+    <button class="control-btn exit-btn" onclick="exitPresentation()" title="退出簡報">❌ 退出</button>
+</div>
+
+<div class="reveal">
+    <div class="slides">
+        {% for slide in slides %}
+        <section data
+                data-background-color="{{ slide.bg_color }}">
+            
+            <!-- 檢查是否有圖片 -->
+            {% if slide.image %}
+                <div class="image-container">
+                    <img src="{{ slide.image.url }}" style="max-height: 70vh; margin: auto; display: block;">
+                </div>
+            {% endif %}
+
+            <!-- 顯示文字內容 -->
+            <div class="text-content" style="font-size: 0.8em;">
+                {{ slide.content|safe }}
+            </div>
+            
+        </section>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- 引入 Reveal.js 的 JS -->
+<script src="https://cdn.jsdelivr.net/npm/reveal.js/dist/reveal.js"></script>
+
+<script>
+    // 初始化 Reveal.js
+    // 注意：我們必須將 Reveal 實例存存在全域，或者透過變數存取
+    let deck;
+
+    function initReveal() {
+        deck = new Reveal({
+            hash: true,
+            controls: true,
+            progress: true,
+            center: true,
+            // 這裡可以加入更多動畫設定
+            transition: 'slide' 
+        });
+        deck.initialize();
+        console.log("Reveal.js 初始化完成");
+    }
+
+    // ✨ 2. 控制按鈕的 JavaScript 邏輯
+    function nextSlide() {
+        if (deck) {
+            deck.next();
+            console.log("下一頁");
+        }
+    }
+
+    function prevSlide() {
+        if (deck) {
+            deck.prev();
+            console.log("上一頁");
+        }
+    }
+
+    function exitPresentation() {
+        if (confirm("確定要退出簡報嗎？")) {
+            // 跳轉回首頁或清單頁 (請根據你的 URL 結構修改)
+            window.location.href = "/presentation"; 
+        }
+    }
+
+    // 啟動初始化
+    document.addEventListener('DOMContentLoaded', function() {
+        initReveal();
+    });
+</script>
+
+</body>
+</html>

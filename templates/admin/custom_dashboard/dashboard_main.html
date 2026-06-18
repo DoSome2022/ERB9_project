@@ -1,0 +1,85 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+    &rsaquo; 仪表盘
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="module" style="padding:20px;">
+    <h2>🏛️ 数据仪表盘</h2>
+    
+    <!-- 概览卡片 -->
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap:15px; margin:20px 0;">
+        <div style="background:#fff8e7; border:1px solid #d4af37; padding:15px; text-align:center;">
+            <strong style="font-size:1.2em;">{{ total_forms }}</strong><br>
+            <span>总表格数</span>
+        </div>
+        <div style="background:#fff8e7; border:1px solid #d4af37; padding:15px; text-align:center;">
+            <strong style="font-size:1.2em;">{{ total_records }}</strong><br>
+            <span>总记录数</span>
+        </div>
+        <div style="background:#fff8e7; border:1px solid #d4af37; padding:15px; text-align:center;">
+            <strong style="font-size:1.2em;">{{ departments|length }}</strong><br>
+            <span>部门数</span>
+        </div>
+    </div>
+
+    <!-- 部门列表 -->
+    <h3>部门总览</h3>
+    <table style="width:100%; border-collapse:collapse;">
+        <thead>
+            <tr style="border-bottom:2px solid #d4af37;">
+                <th style="padding:10px; text-align:left;">部门名称</th>
+                <th style="padding:10px; text-align:center;">表格数</th>
+                <th style="padding:10px; text-align:center;">记录数</th>
+                <th style="padding:10px; text-align:right;">操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for dept in departments %}
+            <tr style="border-bottom:1px solid #eee;">
+                <td style="padding:10px;">{{ dept.name }}</td>
+                <td style="padding:10px; text-align:center;">{{ dept.form_count }}</td>
+                <td style="padding:10px; text-align:center;">{{ dept.record_count }}</td>
+                <td style="padding:10px; text-align:right;">
+                    <a href="{% url 'custom_dashboard:department_detail' dept.pk %}" class="button">查看详情</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" style="padding:20px; text-align:center;">暂无部门</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- 最近记录 -->
+    <h3 style="margin-top:30px;">最近提交记录</h3>
+    <table style="width:100%; border-collapse:collapse;">
+        <thead>
+            <tr style="border-bottom:2px solid #d4af37;">
+                <th style="padding:10px;">记录</th>
+                <th style="padding:10px;">所属表格</th>
+                <th style="padding:10px;">提交时间</th>
+                <th style="padding:10px; text-align:right;">操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for rec in recent_records %}
+            <tr style="border-bottom:1px solid #eee;">
+                <td style="padding:10px;">#{{ rec.pk }}</td>
+                <td style="padding:10px;">{{ rec.form.name }}</td>
+                <td style="padding:10px;">{{ rec.submitted_at|date:"Y-m-d H:i" }}</td>
+                <td style="padding:10px; text-align:right;">
+                    <a href="{% url 'admin:custom_dashboard_formrecord_change' rec.pk %}" class="button">查看</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" style="padding:20px; text-align:center;">暂无记录</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

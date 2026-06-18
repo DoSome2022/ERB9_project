@@ -1,0 +1,33 @@
+<!-- templates/admin/chain_result.html -->
+{% extends "admin/base_site.html" %}
+
+{% block title %}動態儀表盤{% endblock %}
+
+{% block content %}
+<div class="module">
+    <h2>{{ title }}</h2>
+    
+    <table class="djadmin-table">
+        <thead>
+            <tr>
+                <th>参數項</th>
+                <th>對應值</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td>Report</td><td>{{ report_name }}</td></tr>
+            <tr><td>Category</td><td>{{ category_name }}</td></tr>
+            <tr><td>Type</td><td>{{ type_name }}</td></tr>
+            <tr><td>Month</td><td>{{ month_name }}</td></tr>
+            <tr style="background: #f8d7da;">
+                <td><strong>核心数據</strong></td>
+                <td><strong>{{ data_value }}</strong></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <p class="submit-row">
+        <a href="{% url 'admin:index' %}">🔙 返回  首页</a>
+    </p>
+</div>
+{% endblock %}

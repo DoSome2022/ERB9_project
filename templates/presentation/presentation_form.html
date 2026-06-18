@@ -1,0 +1,11 @@
+<!-- presentation/templates/presentation/presentation_form.html -->
+<h2>{% if object %}編輯{% else %}建立{% endif %} 簡報</h2>
+
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+            <!-- Django 會自動渲染 input 欄位 -->
+    <button type="submit">儲存簡報</button>
+</form>
+
+<a href="{% url 'presentation:presentation_list' %}">返回列表</a>

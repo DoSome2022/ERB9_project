@@ -1,0 +1,76 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+    &rsaquo; <a href="{% url 'user_portal:admin_table_store' %}">表格</a>
+    &rsaquo; <a href="{% url 'user_portal:admin_table_detail' table.pk %}">{{ table.name }}</a>
+    &rsaquo; <a href="{% url 'user_portal:admin_table_records' table.pk %}">數據記錄</a>
+    &rsaquo; 記錄 #{{ record.pk }}
+</div>
+{% endblock %}
+
+{% block content %}
+<style>
+  .detail-card { background: #fffdf8; border: 2px solid #d4af37; border-radius: 8px; padding: 25px; max-width: 800px; margin: 0 auto; }
+  .detail-card h2 { color: #8b0000; margin: 0 0 20px; text-align: center; }
+  .detail-table { width: 100%; border-collapse: collapse; }
+  .detail-table th { background: #8b6f47; color: #fdf6e3; padding: 10px; text-align: left; width: 150px; }
+  .detail-table td { padding: 10px; border-bottom: 1px solid #d4c5a9; background: #f4e8d3; }
+  .detail-table tr:nth-child(even) td { background: #e8d8c0; }
+  .meta-info { background: rgba(255,255,240,0.7); border: 1px solid #d4af37; border-radius: 8px; padding: 15px; margin-bottom: 20px; }
+  .meta-info p { margin: 5px 0; color: #5c4a32; }
+  .button { background-color: #8b0000 !important; color: #fff !important; border: 1px solid #d4af37 !important; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; }
+  .button:hover { background-color: #5a0000 !important; }
+  .action-links { text-align: center; margin-top: 20px; }
+  .field-value img { max-width: 200px; border-radius: 4px; }
+</style>
+
+<div class="detail-card">
+    <h2>📄 記錄 #{{ record.pk }} - {{ table.name }}</h2>
+
+    <div class="meta-info">
+        <p><strong>所属表格：</strong>{{ table.name }}</p>
+        <p><strong>所属部門：</strong>{{ record.department.name|default:"-" }}</p>
+        <p><strong>提交人：</strong>{{ record.created_by|default:"匿名用户" }}</p>
+        <p><strong>提交時間：</strong>{{ record.submitted_at|date:"Y-m-d H:i:s" }}</p>
+        <p><strong>狀態：</strong>
+            {% if record.status == 'submitted' %}📤 已提交
+            {% elif record.status == 'approved' %}✅ 已通過
+            {% elif record.status == 'draft' %}📝 草稿
+            {% else %}{{ record.status }}{% endif %}
+        </p>
+    </div>
+
+    <h3>📝 字段數據</h3>
+    <table class="detail-table">
+        <thead>
+            <tr><th>字段</th><th>值</th></tr>
+        </thead>
+        <tbody>
+            {% for fv in field_values %}
+            <tr>
+                <td><strong>{{ fv.label }}</strong></td>
+                <td class="field-value">
+                    {% if fv.field_type == 'image' and fv.value %}
+                        <img src="{{ fv.value }}" alt="{{ fv.label }}">
+                    {% elif fv.field_type == 'boolean' %}
+                        {{ fv.value|yesno:"✅ 是,❌ 否" }}
+                    {% elif fv.field_type == 'file' and fv.value %}
+                        <a href="{{ fv.value }}" target="_blank">📎 下载文件</a>
+                    {% else %}
+                        {{ fv.value|default:"-"|linebreaksbr }}
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="action-links">
+        <a href="{% url 'user_portal:admin_table_records' table.pk %}" class="button">⬅ 返回記錄列表</a>
+        <a href="{% url 'admin:custom_dashboard_formrecord_change' record.pk %}" class="button">✏️ 編輯（Admin）</a>
+    </div>
+</div>
+{% endblock %}

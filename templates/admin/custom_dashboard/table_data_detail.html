@@ -1,0 +1,103 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+    &rsaquo; <a href="{% url 'custom_dashboard:dashboard_main' %}">儀表盤</a>
+    &rsaquo; <a href="{% url 'custom_dashboard:department_detail' form.department.pk %}">{{ form.department.name }}</a>
+    &rsaquo; {{ form.name }}
+</div>
+{% endblock %}
+
+{% block content %}
+<style>
+  #content, .module { background-color: #f4e8d3 !important; color: #2c2c2c !important; font-family: "KaiTi","STKaiti","Noto Serif TC",serif !important; }
+  .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .module table { width: 100%; border-collapse: collapse; background: rgba(255,255,255,0.6); border-radius: 8px; }
+  .module th { background-color: #8b6f47 !important; color: #fdf6e3 !important; padding: 12px; text-align: left; white-space: nowrap; }
+  .module td { padding: 10px; border-bottom: 1px solid #d4c5a9; }
+  .module tbody tr:nth-child(even) { background-color: #e8d8c0; }
+  .module tbody tr:nth-child(odd) { background-color: #f4e8d3; }
+  .button { background-color: #8b0000 !important; color: #fff !important; border: 1px solid #d4af37 !important; padding: 6px 14px; text-decoration: none; border-radius: 4px; display: inline-block; font-size: 0.9em; }
+  .button:hover { background-color: #5a0000 !important; }
+  .breadcrumb { margin-bottom: 15px; color: #5c4a32; font-size: 0.9em; }
+  .breadcrumb a { color: #8b0000; text-decoration: none; }
+  .form-info { background: rgba(255,255,255,0.5); border: 1px solid #d4af37; border-radius: 8px; padding: 15px; margin-bottom: 20px; }
+  .form-info p { margin: 5px 0; }
+  .empty-msg { padding: 20px; text-align: center; color: #886633; font-style: italic; }
+  .status-badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 0.85em; }
+  .status-submitted { background: #fff3cd; color: #856404; }
+  .status-approved { background: #d4edda; color: #155724; }
+  .status-draft { background: #e2e3e5; color: #383d41; }
+  @media screen and (max-width: 768px) {
+    .module { padding: 10px; }
+    .module table { font-size: 14px; }
+    .module th, .module td { padding: 8px 5px; white-space: nowrap; }
+    .button { width: 100%; text-align: center; margin-top: 5px; }
+  }
+</style>
+
+<div class="module" style="padding: 20px;">
+    <h2>📋 {{ form.name }}</h2>
+    
+    <div class="form-info">
+        <p><strong>所屬部門：</strong>{{ form.department.name }}</p>
+        <p><strong>唯一標識：</strong>{{ form.slug }}</p>
+        <p><strong>描述：</strong>{{ form.description|default:"暫無描述" }}</p>
+        <p><strong>創建時間：</strong>{{ form.created_at|date:"Y-m-d H:i" }}</p>
+        <p><strong>總記錄數：</strong>{{ records|length }}</p>
+    </div>
+
+    <h3>📊 數據列表</h3>
+    
+    {% if records %}
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    {% for field in fields %}
+                    <th>{{ field.label }}</th>
+                    {% endfor %}
+                    <th style="text-align:right;">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rec in records %}
+                <tr>
+                    <td>{{ rec.id }}</td>
+                    {% for field in fields %}
+                    <td>
+                        {% if field.field_type == 'image' and rec.data|get_item:field.label %}
+                            <img src="{{ rec.data|get_item:field.label }}" style="max-width:80px; max-height:60px; border-radius:4px;">
+                        {% elif field.field_type == 'boolean' %}
+                            {{ rec.data|get_item:field.label|yesno:"✅ 是,❌ 否" }}
+                        {% elif field.field_type == 'file' and rec.data|get_item:field.label %}
+                            <a href="{{ rec.data|get_item:field.label }}" target="_blank">📎 下載</a>
+                        {% elif field.field_type == 'select' or field.field_type == 'multi_select' %}
+                            {{ rec.data|get_item:field.label|default:"-" }}
+                        {% else %}
+                            {{ rec.data|get_item:field.label|default:"-" }}
+                        {% endif %}
+                    </td>
+                    {% endfor %}
+                    <td style="text-align:right;">
+                        <a href="{% url 'admin:custom_dashboard_formrecord_change' rec.id %}" class="button">編輯</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="empty-msg">📭 暫無記錄，請先新增數據。</p>
+    {% endif %}
+
+    <div style="margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="{% url 'admin:custom_dashboard_formrecord_add' %}?form={{ form.pk }}" class="button">➕ 新增記錄</a>
+        <a href="{% url 'custom_dashboard:department_detail' form.department.pk %}" class="button">⬅ 返回部門</a>
+        <a href="{% url 'custom_dashboard:dashboard_main' %}" class="button">⬅ 返回儀表盤</a>
+    </div>
+</div>
+{% endblock %}

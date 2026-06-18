@@ -1,0 +1,21 @@
+<!-- presentation/templates/presentation/presentation_list.html -->
+<h2>我的簡報清單</h2>
+<a href="{% url 'presentation:presentation_create' %}">＋ 建立新簡報</a>
+<hr>
+
+<ul>
+    {% for p in presentations %}
+    <li>
+        <!-- 點擊標題進入播放器 -->
+        <a href="{% url 'presentation:presentation_player' p.pk %}">
+            <strong>{{ p.title }}</strong>
+        </a>
+        | 
+        <a href="{% url 'presentation:presentation_edit' p.pk %}">編輯</a>
+        | 
+        <a href="{% url 'presentation:presentation_delete' p.pk %}" style="color:red;">刪除</a>
+    </li>
+    {% empty %}
+    <li>目前沒有任何簡報。</li>
+    {% endfor %}
+</ul>

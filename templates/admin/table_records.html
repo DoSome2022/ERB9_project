@@ -1,0 +1,99 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+    &rsaquo; <a href="{% url 'user_portal:admin_table_store' %}">表格商店</a>
+    &rsaquo; <a href="{% url 'user_portal:admin_table_detail' table.pk %}">{{ table.name }}</a>
+    &rsaquo; 数据记录
+</div>
+{% endblock %}
+
+{% block content %}
+<style>
+  .search-bar { margin-bottom: 20px; display: flex; gap: 10px; }
+  .search-bar input { flex: 1; padding: 10px; border: 2px solid #d4af37; border-radius: 4px; background: #fffdf8; font-size: 1em; }
+  .search-bar button { padding: 10px 20px; background: #8b0000; color: #fff; border: 1px solid #d4af37; border-radius: 4px; cursor: pointer; }
+  .record-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  .record-table th { background: #8b6f47; color: #fdf6e3; padding: 10px; text-align: left; white-space: nowrap; }
+  .record-table td { padding: 10px; border-bottom: 1px solid #d4c5a9; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .record-table tr:nth-child(even) { background: #e8d8c0; }
+  .record-table tr:nth-child(odd) { background: #f4e8d3; }
+  .record-table tr:hover { background: #dcc8a8; }
+  .pagination { text-align: center; margin: 20px 0; }
+  .pagination a, .pagination span { display: inline-block; padding: 6px 12px; margin: 0 3px; border: 1px solid #d4af37; border-radius: 4px; color: #8b0000; text-decoration: none; }
+  .pagination .current { background: #8b0000; color: #fff; border-color: #8b0000; }
+  .summary { color: #5c4a32; margin-bottom: 15px; }
+  .button { background-color: #8b0000 !important; color: #fff !important; border: 1px solid #d4af37 !important; padding: 6px 12px; text-decoration: none; border-radius: 4px; display: inline-block; font-size: 0.9em; }
+  .button:hover { background-color: #5a0000 !important; }
+</style>
+
+<h2>📊 數位記錄 - {{ table.name }}</h2>
+<p class="summary">共 {{ page_obj.paginator.count }} 條記錄，當前顯示第 {{ page_obj.start_index }} - {{ page_obj.end_index }} 條</p>
+
+<div class="action-buttons" style="margin-bottom:15px;">
+    <a href="{% url 'user_portal:admin_table_detail' table.pk %}" class="button">⬅ 返回表格詳情</a>
+</div>
+
+<form class="search-bar" method="get">
+    <input type="text" name="q" value="{{ query }}" placeholder="搜索数据内容（跨所有字段）...">
+    <button type="submit">🔍 搜索</button>
+    {% if query %}<a href="{% url 'user_portal:admin_table_records' table.pk %}" style="padding:10px; color:#8b0000;">清除</a>{% endif %}
+</form>
+
+{% if records %}
+<div style="overflow-x: auto;">
+    <table class="record-table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>提交部門</th>
+                <th>提交時間</th>
+                {% for field in fields %}
+                <th>{{ field.label }}</th>
+                {% endfor %}
+                <th style="text-align:right;">操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for rec in records %}
+            <tr>
+                <td><strong>{{ rec.id }}</strong></td>
+                <td>{{ rec.department_name }}</td>
+                <td>{{ rec.submitted_at|date:"Y-m-d H:i" }}</td>
+                {% for item in rec.data_list %}
+                <td>
+                    {% if item.field_type == 'image' and item.value %}
+                        <img src="{{ item.value }}" style="max-width:60px; max-height:40px;">
+                    {% elif item.field_type == 'boolean' %}
+                        {{ item.value|yesno:"✅,❌" }}
+                    {% else %}
+                        {{ item.value|truncatechars:30|default:"-" }}
+                    {% endif %}
+                </td>
+                {% endfor %}
+                <td style="text-align:right;">
+                    <a href="{% url 'user_portal:admin_record_detail' rec.id %}" class="button">查看詳情</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="pagination">
+    {% if page_obj.has_previous %}
+        <a href="?page=1{% if query %}&q={{ query }}{% endif %}">«</a>
+        <a href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}">‹</a>
+    {% endif %}
+    <span class="current">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}">›</a>
+        <a href="?page={{ page_obj.paginator.num_pages }}{% if query %}&q={{ query }}{% endif %}">»</a>
+    {% endif %}
+</div>
+{% else %}
+<p style="text-align:center; padding:40px; color:#888;">📭 暂無數據記錄</p>
+{% endif %}
+{% endblock %}

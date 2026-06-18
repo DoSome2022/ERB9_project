@@ -1,0 +1,142 @@
+{% extends "base_user.html" %}
+{% load static %}
+
+{% block content %}
+<style>
+  .report-container { max-width: 900px; margin: 20px auto; }
+  
+  /* 顶部信息 */
+  .report-header {
+    background: linear-gradient(135deg, #8b0000, #5a0000);
+    color: #fdf6e3; border-radius: 12px; padding: 30px;
+    margin-bottom: 25px; text-align: center;
+  }
+  .report-header .icon { font-size: 3em; }
+  .report-header h1 { font-size: 2em; margin: 10px 0; }
+  .report-header .stats { display: flex; justify-content: center; gap: 30px; margin-top: 15px; flex-wrap: wrap; }
+  .report-header .stats span { font-size: 1.1em; }
+  .report-header .stats strong { font-size: 1.4em; display: block; }
+  
+  /* 可折叠分类 */
+  details.category-block {
+    background: #fffdf8; border: 2px solid #d4af37; border-radius: 8px;
+    margin-bottom: 15px; overflow: hidden;
+  }
+  details.category-block summary {
+    padding: 16px 20px; cursor: pointer; font-weight: bold;
+    background: linear-gradient(135deg, #f5f0e6, #e8d8c0);
+    display: flex; align-items: center; justify-content: space-between;
+    user-select: none; font-size: 1.15em; color: #2c241b;
+  }
+  details.category-block summary:hover { background: #e8d8c0; }
+  details.category-block summary::-webkit-details-marker { display: none; }
+  details.category-block summary::after {
+    content: '▼'; font-size: 0.8em; color: #8b6f47; transition: transform 0.2s;
+  }
+  details.category-block[open] summary::after { transform: rotate(180deg); }
+  .category-body { padding: 15px 20px; border-top: 1px solid #d4af37; }
+  
+  /* 类型卡片 */
+  .type-card {
+    background: #faf6ee; border: 1px solid #e8d8c0; border-radius: 6px;
+    padding: 12px 15px; margin-bottom: 10px;
+  }
+  .type-card:last-child { margin-bottom: 0; }
+  .type-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+  .type-name { font-weight: bold; color: #8b0000; }
+  .type-total { color: #8b6f47; font-size: 0.85em; }
+  
+  /* 月份标签 */
+  .month-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .month-tag {
+    background: #fff; border: 1px solid #d4af37; border-radius: 4px;
+    padding: 3px 10px; font-size: 0.85em; color: #2c241b;
+  }
+  .month-tag .value { font-weight: bold; color: #8b0000; margin-left: 4px; }
+  .month-tag.zero { opacity: 0.5; }
+  
+  /* 空状态 */
+  .empty-section { text-align: center; padding: 40px; color: #886633; font-style: italic; }
+  .empty-type { color: #888; font-size: 0.9em; padding: 8px; }
+  
+  /* 返回按钮 */
+  .back-link { display: inline-block; margin-bottom: 15px; color: #8b0000; text-decoration: none; font-size: 0.95em; }
+  .back-link:hover { text-decoration: underline; }
+  
+  @media (max-width: 768px) {
+    .report-header .stats { gap: 15px; }
+    .report-header .stats span { font-size: 0.9em; }
+  }
+</style>
+
+<div class="report-container">
+    <a href="{% url 'user_portal:minister_reports' %}" class="back-link">⬅ 返回大臣列表</a>
+    
+    <!-- 顶部信息 -->
+    <div class="report-header">
+        <div class="icon">
+            {% if report.name == '参軍' %}⚔️
+            {% elif report.name == '司馬' %}🐎
+            {% elif report.name == '長史' %}📜
+            {% else %}🏛️{% endif %}
+        </div>
+        <h1>{{ report.name }}报告书</h1>
+        <div class="stats">
+            <span>📂 分類<strong>{{ total_categories }}</strong></span>
+            <span>📋 類型<strong>{{ total_types }}</strong></span>
+            <span>📅 月份<strong>{{ total_months }}</strong></span>
+            <span>📊 總值<strong>{{ total_value }}</strong></span>
+        </div>
+    </div>
+    
+    <!-- 分类数据 -->
+    {% if category_data %}
+        {% for cat_data in category_data %}
+        <details class="category-block" {% if forloop.first %}open{% endif %}>
+            <summary>
+                <span>📂 {{ cat_data.category.name }}</span>
+                <span style="font-size:0.85em;color:#8b6f47;font-weight:normal;">
+                    {{ cat_data.types|length }} 類型 · 總值 {{ cat_data.total_value }}
+                </span>
+            </summary>
+            <div class="category-body">
+                {% if cat_data.types %}
+                    {% for td in cat_data.types %}
+                    <div class="type-card">
+                        <div class="type-header">
+                            <span class="type-name">📋 {{ td.type.name }}</span>
+                            <span class="type-total">共 {{ td.month_count }} 個月 · 總值 {{ td.total_value }}</span>
+                        </div>
+                        
+                        {% if td.months %}
+                        <div class="month-tags">
+                            {% for m in td.months %}
+    <a href="{% url 'user_portal:minister_report_content' m.pk %}" class="month-tag {% if m.value == 0 %}zero{% endif %}">
+        {{ m.month_name }}
+        <span class="value">{{ m.value }}</span>
+    </a>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <p class="empty-type">暂無月份数据</p>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="empty-section">該分類下暂無類型数据</p>
+                {% endif %}
+            </div>
+        </details>
+        {% endfor %}
+    {% else %}
+        <div class="empty-section">
+            📭 <strong>{{ report.name }}</strong> 暂無任何分類數據(admin 見)。
+        </div>
+    {% endif %}
+    
+    <!-- 底部 -->
+    <div style="text-align:center;margin-top:20px;padding:15px;background:#2c241b;color:#f5f0e6;border-radius:6px;font-size:0.9em;">
+        📜 {{ report.name }}报告书 · 数据更新于 {% now "Y-m-d H:i" %}
+    </div>
+</div>
+{% endblock %}

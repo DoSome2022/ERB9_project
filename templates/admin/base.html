@@ -1,0 +1,30 @@
+<!-- config/templates/admin/base.html -->
+
+{% extends "admin/base.html" %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+  /* 东汉末年・风骨主题 */
+  :root {
+    --han-bg: #f5f0e6; --han-text: #2c241b; --han-primary: #8b0000;
+    --han-border: #d4af37; --han-shadow: rgba(30, 20, 10, 0.15);
+  }
+  body { background: var(--han-bg) !important; color: var(--han-text) !important; font-family: "Kaiti SC", "Songti SC", serif !important; }
+  #header { background: #1a1a1a !important; border-bottom: 3px double var(--han-border) !important; }
+  #branding h1 { color: var(--han-primary) !important; font-size: 1.6em; letter-spacing: 2px; }
+  .module { background: #fffdf8 !important; border: 2px solid var(--han-border) !important; box-shadow: 0 4px 12px var(--han-shadow) !important; }
+  .module h2, .module caption { color: var(--han-primary) !important; border-bottom: 1px solid var(--han-border) !important; }
+  thead th { background: #2c241b !important; color: var(--han-bg) !important; }
+  .submit-row input { background: var(--han-primary) !important; color: #fff !important; border: 2px solid var(--han-border) !important; }
+  .breadcrumbs { background: #2c241b !important; color: var(--han-bg) !important; border-bottom: 1px solid var(--han-border) !important; }
+  a { color: var(--han-primary) !important; }
+</style>
+{% endblock %}
+
+{% block branding %}
+<h1>📜 儀錶・後台</h1>
+{% endblock %}
+
+{% block nav-global %}
+{% endblock %}

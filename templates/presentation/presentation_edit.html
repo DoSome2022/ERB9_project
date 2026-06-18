@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>編輯簡報 - Final Final Fix</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background: #f4f4f4; }
+        .container { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .slide-item { border: 1px solid #ddd; padding: 15px; margin-bottom: 10px; border-radius: 4px; position: relative; background: #fff; }
+        .add-btn { background: #28a745; color: white; padding: 12px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; margin-top: 10px; }
+        .debug-box { background: #333; color: #0f0; padding: 10px; margin-bottom: 20px; font-family: monospace; font-size: 12px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+    <div class="debug-box" id="debug-log">DEBUG LOG: 系統初始化中...<br></div>
+
+    <div class="container">
+        <h1>製作您的簡報</h1>
+
+        <form method="post" id="presentation-form" enctype="multipart/form-data">
+            {% csrf_token %}
+            
+            <h3>1. 簡報基本資訊</h3>
+            {{ form.as_p }}
+
+            <hr>
+            <h3>2. 投影片內容</h3>
+            {{ formset.management_form }}
+
+            <div id="formset-container">
+                {% for s_form in formset %}
+                    <div class="slide-item" data-index="{{ forloop.counter0 }}">
+                        {{ s_form.as_p }}
+                        {% if s_form.instance.image %}
+                            <div style="margin-top:10px;">
+                                <p>目前圖片：</p>
+                                <img src="{{ s_form.instance.image.url }}" style="max-width: 200px;">
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <button type="button" class="add-btn" id="add-slide-btn">＋ 新增投影片頁面</button>
+            <br><br>
+            <hr>
+            <button type="submit" style="padding: 15px 30px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                🚀 完成製作並儲存
+            </button>
+            <a href="{% url 'presentation:presentation_list' %}" style="margin-left: 20px;">返回列表</a>
+        </form>
+    </div>
+
+    <script>
+        function logToScreen(message) {
+            const logBox = document.getElementById('debug-log');
+            const now = new Date().toLocaleTimeString();
+            logBox.innerHTML += `[${now}] ${message}<br>`;
+            console.log(message);
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            logToScreen("✅ DOM 載入完成");
+
+            const addButton = document.getElementById('add-slide-btn');
+            const container = document.getElementById('formset-container');
+            const totalFormsInput = document.querySelector('input[name$="-TOTAL_FORMS"]');
+
+            if (!addButton) {
+                logToScreen("❌ 錯誤：找不到按鈕");
+                return;
+            }
+
+            addButton.addEventListener('click', function() {
+                logToScreen("🚀 點擊了新增按鈕");
+
+                if (!totalFormsInput) {
+                    logToScreen("❌ 錯誤：找不到 TOTAL_FORMS 欄位");
+                    return;
+                }
+
+                try {
+                    const currentCount = parseInt(totalFormsInput.value);
+                    logToScreen("目前的數量: " + currentCount);
+
+                    // 修正：使用 document.querySelectorAll 而不是 all.querySelectorAll
+                    const allSlides = document.querySelectorAll('.slide-item');
+                    
+                    if (allSlides.length === 0) {
+                        logToScreen("❌ 錯誤：找不到任何投影片模板");
+                        return;
+                    }
+                    
+                    const sourceTemplate = allSlides[0];
+                    const newElement = sourceTemplate.cloneNode(true);
+
+                    const inputs = newElement.querySelectorAll('input, textarea, select');
+                    inputs.forEach(input => {
+                        input.value = '';
+                        if(input.type === 'checkbox') input.checked = false;
+                        if(input.type === 'file') input.value = ''; // 清空檔案輸入
+                    });
+
+                    // 清理圖片預覽區域（如果有的話）
+                    const imgDivs = newElement.querySelectorAll('div[style*="margin-top:10px"]');
+                    imgDivs.forEach(div => div.remove());
+
+                    let newHtml = newElement.outerHTML;
+                    // 替換所有 name 屬性中的索引
+                    const regex = new RegExp(`(name="[^"]*?)-\\d+(-[^"]*?)`, 'g');
+                    newHtml = newHtml.replace(regex, `$1-${currentCount}$2`);
+                    
+                    // 也替換 id 屬性中的索引
+                    const idRegex = new RegExp(`(id="[^"]*?)-\\d+(-[^"]*?)`, 'g');
+                    newHtml = newHtml.replace(idRegex, `$1-${currentCount}$2`);
+
+                    container.insertAdjacentHTML('beforeend', newHtml);
+                    logToScreen("✅ 新投影片已插入，新的 Index 為: " + currentCount);
+
+                    totalFormsInput.value = currentCount + 1;
+                    logToScreen("✅ TOTAL_FORMS 已更新為: " + (currentCount + 1));
+
+                } catch (err) {
+                    logToScreen("❌ 發生錯誤: " + err.message);
+                    console.error(err);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

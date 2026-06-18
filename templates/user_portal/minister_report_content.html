@@ -1,0 +1,150 @@
+{% extends "base_user.html" %}
+{% load static %}
+
+{% block content %}
+<style>
+  .content-container { max-width: 800px; margin: 20px auto; }
+  
+  /* 路徑麵包屑 */
+  .breadcrumb-path {
+    margin-bottom: 15px; color: #5c4a32; font-size: 0.9em;
+  }
+  .breadcrumb-path a { color: #8b0000; text-decoration: none; }
+  .breadcrumb-path a:hover { text-decoration: underline; }
+  .breadcrumb-path .sep { color: #d4af37; margin: 0 6px; }
+  
+  /* 報告卡片 */
+  .report-paper {
+    background: #fffdf8; border: 2px solid #d4af37; border-radius: 10px;
+    padding: 35px; box-shadow: 0 4px 16px rgba(30,20,10,0.12);
+    position: relative;
+  }
+  .report-paper::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 5px;
+    background: linear-gradient(90deg, #8b0000, #d4af37, #8b0000);
+    border-radius: 10px 10px 0 0;
+  }
+  
+  /* 報告頭部 */
+  .report-paper .header {
+    text-align: center; margin-bottom: 25px;
+    border-bottom: 2px solid #e8d8c0; padding-bottom: 20px;
+  }
+  .report-paper .header .minister-icon { font-size: 2.5em; }
+  .report-paper .header h1 {
+    color: #8b0000; margin: 8px 0 5px; font-size: 1.8em;
+  }
+  .report-paper .header .meta {
+    color: #8b6f47; font-size: 0.95em;
+  }
+  .report-paper .header .meta span { margin: 0 10px; }
+  
+  /* 報告正文 */
+  .report-paper .body {
+    min-height: 200px; line-height: 1.8;
+    color: #2c241b; font-size: 1.05em;
+    white-space: pre-wrap; word-wrap: break-word;
+    padding: 10px 0;
+  }
+  .report-paper .body.empty {
+    text-align: center; color: #886633; font-style: italic;
+    display: flex; align-items: center; justify-content: center;
+  }
+  
+  /* 報告頁腳 */
+  .report-paper .footer {
+    margin-top: 25px; padding-top: 15px;
+    border-top: 1px solid #e8d8c0;
+    display: flex; justify-content: space-between;
+    color: #5c4a32; font-size: 0.9em; flex-wrap: wrap;
+  }
+  
+  /* 按鈕 */
+  .btn { 
+    display: inline-block; padding: 8px 20px; border-radius: 6px;
+    text-decoration: none; font-size: 0.95em; margin-top: 15px;
+  }
+  .btn-back { background: #fffdf8; color: #8b0000; border: 1px solid #d4af37; }
+  .btn-back:hover { background: #e8d8c0; }
+  .btn-edit { background: #8b0000; color: #fdf6e3; border: 1px solid #8b0000; }
+  .btn-edit:hover { background: #5a0000; }
+  .actions { text-align: center; margin-top: 20px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  
+  .empty-msg { padding: 40px; text-align: center; color: #886633; font-style: italic; }
+  
+  @media (max-width: 768px) {
+    .report-paper { padding: 20px; }
+    .report-paper .header h1 { font-size: 1.4em; }
+  }
+</style>
+
+<div class="content-container">
+    <!-- 路徑導航 -->
+    <div class="breadcrumb-path">
+        <a href="{% url 'user_portal:minister_reports' %}">大臣報告書</a>
+        <span class="sep">»</span>
+        {% if report %}
+        <a href="{% url 'user_portal:minister_report_detail' report.pk %}">{{ report.name }}</a>
+        <span class="sep">»</span>
+        {% endif %}
+        {% if category %}
+        <span>{{ category.name }}</span>
+        <span class="sep">»</span>
+        {% endif %}
+        {% if p_type %}
+        <span>{{ p_type.name }}</span>
+        <span class="sep">»</span>
+        {% endif %}
+        <span style="color:#8b0000;font-weight:bold;">{{ month.month_name }}</span>
+    </div>
+    
+    <!-- 報告書 -->
+    {% if month %}
+    <div class="report-paper">
+        <div class="header">
+            <div class="minister-icon">
+                {% if report.name == '参軍' %}⚔️
+                {% elif report.name == '司馬' %}🐎
+                {% elif report.name == '長史' %}📜
+                {% else %}📄{% endif %}
+            </div>
+            <h1>
+                {% if report %}{{ report.name }} · {% endif %}
+                {{ month.month_name }}報告書
+            </h1>
+            <div class="meta">
+                {% if category %}<span>📂 {{ category.name }}</span>{% endif %}
+                {% if p_type %}<span>📋 {{ p_type.name }}</span>{% endif %}
+                <span>📊 數值：<strong style="color:#8b0000;">{{ month.value }}</strong></span>
+                {% if month.created_at %}<span>🕐 {{ month.created_at|date:"Y-m-d" }}</span>{% endif %}
+            </div>
+        </div>
+        
+        <!-- 報告正文 -->
+        <div class="body {% if not month.content %}empty{% endif %}">
+            {% if month.content %}
+                {{ month.content }}
+            {% else %}
+                📭 暫無報告內容，請等待大臣提交。
+            {% endif %}
+        </div>
+        
+        <!-- 頁腳 -->
+        <div class="footer">
+            <span>📜 {{ report.name|default:"" }}呈報</span>
+            <span>🕐 {{ month.created_at|date:"Y-m-d H:i"|default:"-" }}</span>
+        </div>
+    </div>
+    
+    <!-- 操作按鈕 -->
+    <div class="actions">
+        {% if report %}
+        <a href="{% url 'user_portal:minister_report_detail' report.pk %}" class="btn btn-back">⬅ 返回{{ report.name }}報告書</a>
+        {% endif %}
+        <a href="{% url 'user_portal:minister_report_create' %}" class="btn btn-edit">📝 建立/編輯報告內容</a>
+    </div>
+    {% else %}
+    <div class="empty-msg">📭 找不到該報告書</div>
+    {% endif %}
+</div>
+{% endblock %}

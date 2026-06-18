@@ -1,0 +1,84 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+    &rsaquo; <a href="{% url 'custom_dashboard:dashboard_main' %}">儀表盤</a>
+    &rsaquo; {{ department.name }}
+</div>
+{% endblock %}
+
+{% block content %}
+<style>
+  #content, .module { background-color: #f4e8d3 !important; color: #2c2c2c !important; font-family: "KaiTi","STKaiti","Noto Serif TC",serif !important; }
+  .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .module table { width: 100%; border-collapse: collapse; background: rgba(255,255,255,0.6); border-radius: 8px; }
+  .module th { background-color: #8b6f47 !important; color: #fdf6e3 !important; padding: 12px; text-align: left; }
+  .module td { padding: 10px; border-bottom: 1px solid #d4c5a9; }
+  .module tbody tr:nth-child(even) { background-color: #e8d8c0; }
+  .module tbody tr:nth-child(odd) { background-color: #f4e8d3; }
+  .button { background-color: #8b0000 !important; color: #fff !important; border: 1px solid #d4af37 !important; padding: 6px 14px; text-decoration: none; border-radius: 4px; display: inline-block; font-size: 0.9em; }
+  .button:hover { background-color: #5a0000 !important; }
+  .breadcrumb { margin-bottom: 15px; color: #5c4a32; font-size: 0.9em; }
+  .breadcrumb a { color: #8b0000; text-decoration: none; }
+  .section-title { border-bottom: 2px solid #d4af37; padding-bottom: 8px; margin-top: 25px; color: #8b0000; }
+  .dept-info { background: rgba(255,255,255,0.5); border: 1px solid #d4af37; border-radius: 8px; padding: 15px; margin-bottom: 20px; }
+  .dept-info p { margin: 5px 0; }
+  .empty-msg { padding: 20px; text-align: center; color: #886633; font-style: italic; }
+  @media screen and (max-width: 768px) {
+    .module { padding: 10px; }
+    .module table { font-size: 14px; }
+    .module th, .module td { padding: 8px 5px; white-space: nowrap; }
+    .button { width: 100%; text-align: center; margin-top: 5px; }
+  }
+</style>
+
+<div class="module" style="padding: 20px;">
+    <h2>🏢 {{ department.name }}</h2>
+    
+    <div class="dept-info">
+        <p><strong>部門代碼：</strong>{{ department.code }}</p>
+        <p><strong>描述：</strong>{{ department.description|default:"暫無描述" }}</p>
+        <p><strong>創建時間：</strong>{{ department.created_at|date:"Y-m-d H:i" }}</p>
+    </div>
+
+    <h3 class="section-title">📋 所屬表格</h3>
+    
+    {% if form_stats %}
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>表格名稱</th>
+                    <th>唯一標識</th>
+                    <th style="text-align:center;">字段數</th>
+                    <th style="text-align:center;">記錄數</th>
+                    <th style="text-align:right;">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stat in form_stats %}
+                <tr>
+                    <td><strong>{{ stat.form.name }}</strong></td>
+                    <td>{{ stat.form.slug }}</td>
+                    <td style="text-align:center;">{{ stat.form.fields.count }}</td>
+                    <td style="text-align:center;">{{ stat.record_count }}</td>
+                    <td style="text-align:right;">
+                        <a href="{% url 'custom_dashboard:table_data_detail' stat.form.pk %}" class="button">查看數據</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="empty-msg">📭 該部門暫無表格，請先新增表格。</p>
+    {% endif %}
+
+    <div style="margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="{% url 'admin:custom_dashboard_formdefinition_add' %}?department={{ department.pk }}" class="button">➕ 新增表格</a>
+        <a href="{% url 'custom_dashboard:dashboard_main' %}" class="button">⬅ 返回儀表盤</a>
+    </div>
+</div>
+{% endblock %}

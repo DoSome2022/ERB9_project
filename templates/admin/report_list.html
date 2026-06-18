@@ -1,0 +1,55 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<style>
+  #content, .module { background-color: #f4e8d3 !important; color: #2c2c2c !important; font-family: "KaiTi","STKaiti","Noto Serif TC",serif !important; }
+  
+  /* 响应式表格容器 */
+  .table-responsive {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin-bottom: 15px;
+  }
+
+  .module table { width: 100%; border-collapse: collapse; background: rgba(255,255,255,0.6); border-radius: 8px; margin-top: 10px; }
+  .module th { background-color: #8b6f47 !important; color: #fdf6e3 !important; padding: 12px; text-align: left; }
+  .module td { padding: 10px; border-bottom: 1px solid #d4c5a9; }
+  
+  /* 斑马纹 */
+  .module tbody tr:nth-child(even) { background-color: #e8d8c0; }
+  .module tbody tr:nth-child(odd) { background-color: #f4e8d3; }
+  
+  .button { background-color: #8b0000 !important; color: #fff !important; border: 1px solid #d4af37 !important; padding: 6px 12px; text-decoration: none; border-radius: 4px; display: inline-block; }
+  .button:hover { background-color: #5a0000 !important; }
+  .empty-msg { padding: 20px; text-align: center; color: #886633; }
+
+  /* 手机端适配 */
+  @media screen and (max-width: 768px) {
+      .module { padding: 10px; }
+      .module table { font-size: 14px; }
+      .module th, .module td { padding: 8px 5px; white-space: nowrap; } /* 不换行，允许滚动 */
+      .button { width: 100%; text-align: center; margin-top: 5px; } /* 按钮变宽 */
+  }
+</style>
+
+<div class="module" style="padding: 20px;">
+    <h2>📜 報告目錄總覽</h2>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr><th>報告名稱</th><th>卷宗 ID</th><th style="text-align:right;">操作</th></tr>
+            </thead>
+            <tbody>
+                {% for r in reports %}
+                <tr>
+                    <td><strong>{{ r.name }}</strong></td>
+                    <td style="color:#665544;">{{ r.pk }}</td>
+                    <td style="text-align:right;"><a href="{% url 'report:r_list' r.pk %}" class="button">▶ 進入分類</a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="3" class="empty-msg">📭 暫無卷宗，請去後台錄入數據。</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

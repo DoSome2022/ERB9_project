@@ -1,0 +1,79 @@
+{% extends "base_user.html" %}
+{% load static %}
+
+{% block content %}
+<style>
+  .minister-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 25px; max-width: 1000px; margin: 30px auto; }
+  .minister-card {
+    background: linear-gradient(135deg, #f4e8d3, #e8d8c0);
+    border: 2px solid #d4af37; border-radius: 12px; padding: 30px;
+    text-align: center; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;
+    text-decoration: none; color: #2c241b; display: block;
+    position: relative; overflow: hidden;
+  }
+  .minister-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 6px;
+    background: linear-gradient(90deg, #8b0000, #d4af37, #8b0000);
+  }
+  .minister-card:hover { transform: translateY(-6px); box-shadow: 0 12px 30px rgba(30,20,10,0.2); }
+  .minister-card .icon { font-size: 4em; margin-bottom: 15px; }
+  .minister-card .name { font-size: 1.6em; font-weight: bold; color: #8b0000; }
+  .minister-card .subtitle { color: #8b6f47; font-size: 0.95em; margin-top: 8px; }
+  .minister-card .stats { margin-top: 15px; display: flex; justify-content: center; gap: 20px; font-size: 0.85em; color: #5c4a32; }
+  .minister-card .stats span { display: flex; align-items: center; gap: 4px; }
+  .page-title { text-align: center; color: #8b0000; margin: 30px 0 10px; font-size: 2em; }
+  .page-subtitle { text-align: center; color: #5c4a32; margin-bottom: 20px; }
+
+  /* --- 新增：上方操作列 --- */
+  .action-bar { text-align: center; margin-bottom: 25px; }
+  .create-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #8b0000; color: #fdf6e3; border: 2px solid #d4af37;
+    padding: 12px 28px; border-radius: 8px; text-decoration: none;
+    font-size: 1.05em; font-weight: bold; transition: all 0.2s;
+    box-shadow: 0 4px 12px rgba(139,0,0,0.25);
+  }
+  .create-btn:hover {
+    background: #5a0000; transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(139,0,0,0.35);
+  }
+
+  @media (max-width: 768px) { .minister-grid { grid-template-columns: 1fr; } }
+</style>
+
+<h1 class="page-title">📜 大臣报告書</h1>
+<p class="page-subtitle">選擇一位大臣，查看其执掌的完整报告</p>
+
+<!-- ===== 新增：前往创建页面的按钮 ===== -->
+<div class="action-bar">
+    <a href="{% url 'user_portal:minister_report_create' %}" class="create-btn">
+        📝 建立报告书数据
+    </a>
+</div>
+
+<div class="minister-grid">
+    {% for r in reports %}
+    <a href="{% url 'user_portal:minister_report_detail' r.pk %}" class="minister-card">
+        <div class="icon">
+            {% if r.name == '参軍' %}⚔️
+            {% elif r.name == '司馬' %}🐎
+            {% elif r.name == '長史' %}📜
+            {% else %}🏛️{% endif %}
+        </div>
+        <div class="name">{{ r.name }}</div>
+        <div class="subtitle">
+            {% if r.name == '参軍' %}参谋军事，运筹帷幄
+            {% elif r.name == '司馬' %}统率军队，执掌兵符
+            {% elif r.name == '長史' %}管理文书，辅佐政务
+            {% else %}重要大臣{% endif %}
+        </div>
+        <div class="stats">
+            <span>📂 {{ r.category_set.count }} 类</span>
+            <span>📋 {{ r.category_set.all|length }} 项</span>
+        </div>
+    </a>
+    {% empty %}
+    <p style="grid-column:1/-1;text-align:center;padding:40px;color:#888;">📭 暫無大臣數據</p>
+    {% endfor %}
+</div>
+{% endblock %}

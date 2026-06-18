@@ -1,0 +1,13 @@
+<!-- presentation/templates/presentation/presentation_confirm_delete.html -->
+
+<h2>您確定要刪除這個簡報嗎？</h2>
+<p>這是一個危險的操作，刪除後將無法復原。簡報名稱：<strong>{{ object.title }}</strong></p>
+
+<form method="post">
+    {% csrf_token %}
+    <!-- 這個按鈕點下去才會觸發真正的刪除動作 -->
+    <button type="submit" style="background-color: red; color: white; padding: 10px;">是的，我確定要刪除</button>
+    
+    <!-- 這個按鈕讓使用者可以反悔，回到列表頁 -->
+    <a href="{% url 'presentation:presentation_list' %}" style="margin-left: 20px;">取消刪除</a>
+</form>

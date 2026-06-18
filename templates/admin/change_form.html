@@ -1,0 +1,48 @@
+<!-- config/templates/admin/change_form.html -->
+
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block content %}
+<div class="module" style="padding:20px;">
+  {% block form_top %}{% endblock %}
+  <form  method="post" {{ form_attrs }}>
+    {% csrf_token %}
+    {% block field_sets %}
+    {% for fieldset in adminform %}
+    <fieldset class="module aligned {{ fieldset.classes }}">
+      {% if fieldset.name %}<h2>{{ fieldset.name }}</h2>{% endif %}
+      {% for line in fieldset %}
+      <!-- 👇 這裡修好了：把 length_is 換成了 length == -->
+      <div class="form-row{% if line.fields|length == 1 and line.errors %} errors{% endif %}{% if not line.has_visible_field %} hide{% endif %}">
+        {% for field in line %}
+          <div style="margin-bottom:10px;">
+            {{ field.label_tag }} {{ field.field }}
+            {% if field.field.help_text %}<small style="color:#666;">{{ field.field.help_text|safe }}</small>{% endif %}
+            {% if field.errors %}
+            <ul class="errorlist">
+              {% for error in field.errors %}
+              <li style="color: red;">{{ error }}</li>
+              {% endfor %}
+            </ul>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </fieldset>
+    {% endfor %}
+    {% endblock %}
+
+    <!-- 這裡的按鈕文字 Django 會自動變成中文 -->
+    {% block submit_buttons_bottom %}
+    <div class="submit-row">
+      <input type="submit" value="保存修改" class="default">
+      {% if is_popup %}<input type="submit" name="_popup" value="保存並關閉">{% endif %}
+      {% if show_save_and_add_another %}<input type="submit" name="_addanother" value="保存並新增">{% endif %}
+      {% if show_save_as_new %}<input type="submit" name="_saveasnew" value="另存為">{% endif %}
+    </div>
+    {% endblock %}
+  </form>
+</div>
+{% endblock %}

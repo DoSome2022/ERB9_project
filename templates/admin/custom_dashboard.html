@@ -1,0 +1,143 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+    &rsaquo; 儀表盤
+</div>
+{% endblock %}
+
+{% block content %}
+<style>
+  #content, .module { background-color: #f4e8d3 !important; color: #2c2c2c !important; font-family: "KaiTi","STKaiti","Noto Serif TC",serif !important; }
+  .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin: 20px 0; }
+  .stat-card { background: rgba(255,255,255,0.7); border: 2px solid #d4af37; border-radius: 8px; padding: 20px; text-align: center; box-shadow: 0 4px 12px rgba(30,20,10,0.1); }
+  .stat-card .number { font-size: 2.2em; font-weight: bold; color: #8b0000; }
+  .stat-card .label { font-size: 0.95em; color: #5c4a32; margin-top: 5px; }
+  .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .module table { width: 100%; border-collapse: collapse; background: rgba(255,255,255,0.6); border-radius: 8px; }
+  .module th { background-color: #8b6f47 !important; color: #fdf6e3 !important; padding: 12px; text-align: left; }
+  .module td { padding: 10px; border-bottom: 1px solid #d4c5a9; }
+  .module tbody tr:nth-child(even) { background-color: #e8d8c0; }
+  .module tbody tr:nth-child(odd) { background-color: #f4e8d3; }
+  .button { background-color: #8b0000 !important; color: #fff !important; border: 1px solid #d4af37 !important; padding: 6px 14px; text-decoration: none; border-radius: 4px; display: inline-block; font-size: 0.9em; }
+  .button:hover { background-color: #5a0000 !important; }
+  .breadcrumb { margin-bottom: 15px; color: #5c4a32; font-size: 0.9em; }
+  .breadcrumb a { color: #8b0000; text-decoration: none; }
+  .section-title { border-bottom: 2px solid #d4af37; padding-bottom: 8px; margin-top: 30px; color: #8b0000; }
+  .empty-msg { padding: 20px; text-align: center; color: #886633; font-style: italic; }
+  @media screen and (max-width: 768px) {
+    .module { padding: 10px; }
+    .module table { font-size: 14px; }
+    .module th, .module td { padding: 8px 5px; white-space: nowrap; }
+    .button { width: 100%; text-align: center; margin-top: 5px; }
+  }
+</style>
+
+<div class="module" style="padding: 20px;">
+    <h2>🏛️ 數據儀表盤</h2>
+    <p style="color: #5c4a32; margin-bottom: 10px;">數據如流水，統御若持棋。以下為各部門與表格之總覽。</p>
+
+    <!-- 統計卡片 -->
+    <div class="dashboard-grid">
+        <div class="stat-card">
+            <div class="number">{{ total_forms|default:"0" }}</div>
+            <div class="label">📋 自定義表格</div>
+        </div>
+        <div class="stat-card">
+            <div class="number">{{ total_records|default:"0" }}</div>
+            <div class="label">📝 數據記錄</div>
+        </div>
+        <div class="stat-card">
+            <div class="number">{{ departments|length|default:"0" }}</div>
+            <div class="label">🏢 部門</div>
+        </div>
+    </div>
+
+    <!-- 部門列表 -->
+    <h3 class="section-title">📂 部門總覽</h3>
+    {% if departments %}
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>部門名稱</th>
+                    <th>部門代碼</th>
+                    <th style="text-align:center;">表格數</th>
+                    <th style="text-align:center;">記錄數</th>
+                    <th style="text-align:right;">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for dept in departments %}
+                <tr>
+                    <td><strong>{{ dept.name }}</strong></td>
+                    <td>{{ dept.code }}</td>
+                    <td style="text-align:center;">{{ dept.form_count }}</td>
+                    <td style="text-align:center;">{{ dept.record_count }}</td>
+                    <td style="text-align:right;">
+                        <a href="{% url 'custom_dashboard:department_detail' dept.pk %}" class="button">查看詳情</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="empty-msg">📭 暫無部門，請先至後台新增部門。</p>
+    {% endif %}
+
+    <!-- 最近提交記錄 -->
+    <h3 class="section-title">🕐 最近提交記錄</h3>
+    {% if recent_records %}
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>所屬表格</th>
+                    <th>提交部門</th>
+                    <th>提交人</th>
+                    <th>提交時間</th>
+                    <th>狀態</th>
+                    <th style="text-align:right;">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rec in recent_records %}
+                <tr>
+                    <td>{{ rec.pk }}</td>
+                    <td>{{ rec.form.name }}</td>
+                    <td>{{ rec.department.name|default:"-" }}</td>
+                    <td>{{ rec.created_by|default:"-" }}</td>
+                    <td>{{ rec.submitted_at|date:"Y-m-d H:i" }}</td>
+                    <td>
+                        {% if rec.status == 'submitted' %}📤 已提交
+                        {% elif rec.status == 'approved' %}✅ 已通過
+                        {% elif rec.status == 'draft' %}📝 草稿
+                        {% else %}{{ rec.status }}{% endif %}
+                    </td>
+                    <td style="text-align:right;">
+                        <a href="{% url 'admin:custom_dashboard_formrecord_change' rec.pk %}" class="button">查看</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="empty-msg">📭 暫無提交記錄。</p>
+    {% endif %}
+
+    <!-- 快捷操作 -->
+    <h3 class="section-title">⚡ 快捷操作</h3>
+    <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:10px;">
+        <a href="{% url 'admin:custom_dashboard_department_add' %}" class="button">➕ 新增部門</a>
+        <a href="{% url 'admin:custom_dashboard_formdefinition_add' %}" class="button">➕ 新增表格</a>
+        <a href="{% url 'admin:custom_dashboard_formrecord_add' %}" class="button">➕ 新增記錄</a>
+        <a href="{% url 'admin:custom_dashboard_department_changelist' %}" class="button">📂 管理部門</a>
+        <a href="{% url 'admin:custom_dashboard_formdefinition_changelist' %}" class="button">📋 管理表格</a>
+    </div>
+</div>
+{% endblock %}

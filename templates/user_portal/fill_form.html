@@ -1,0 +1,81 @@
+{% extends "base_user.html" %}
+{% load static %}
+
+{% block content %}
+<style>
+  .form-container { max-width: 700px; margin: 30px auto; background: #fffdf8; border: 2px solid #d4af37; border-radius: 8px; padding: 30px; box-shadow: 0 4px 12px rgba(30,20,10,0.1); }
+  .form-title { color: #8b0000; text-align: center; margin-bottom: 20px; font-size: 1.5em; }
+  .form-group { margin-bottom: 20px; }
+  .form-group label { display: block; font-weight: bold; color: #5c3a1e; margin-bottom: 5px; }
+  .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; border: 2px solid #d4af37; border-radius: 4px; background: #fff; font-size: 1em; box-sizing: border-box; }
+  .form-group input[type="checkbox"] { width: auto; }
+  .form-group .required-mark { color: #8b0000; }
+  .submit-btn { display: block; width: 100%; padding: 12px; background: #8b0000; color: #fff; border: 2px solid #d4af37; border-radius: 6px; font-size: 1.1em; cursor: pointer; margin-top: 20px; }
+  .submit-btn:hover { background: #5a0000; }
+  .back-link { display: block; text-align: center; margin-top: 15px; color: #8b0000; text-decoration: none; }
+  .errorlist { color: #8b0000; list-style: none; padding: 0; font-size: 0.9em; }
+</style>
+
+<div class="form-container">
+    <h2 class="form-title">📝 {{ form_def.name }}</h2>
+    <p style="text-align:center; color:#5c4a32;">部門：{{ department.name }}</p>
+    <p style="text-align:center; color:#666; margin-bottom:20px;">{{ form_def.description|default:"" }}</p>
+
+    <form method="post">
+        {% csrf_token %}
+        
+        {% for field in fields %}
+        <div class="form-group">
+            <label>
+                {{ field.label }}
+                {% if field.required %}<span class="required-mark">*</span>{% endif %}
+            </label>
+            
+            {% if field.field_type == 'char' %}
+                <input type="text" name="{{ field.label }}" {% if field.required %}required{% endif %} placeholder="请输入{{ field.label }}">
+            
+            {% elif field.field_type == 'text' %}
+                <textarea name="{{ field.label }}" rows="4" {% if field.required %}required{% endif %} placeholder="请输入{{ field.label }}"></textarea>
+            
+            {% elif field.field_type == 'integer' %}
+                <input type="number" name="{{ field.label }}" step="1" {% if field.required %}required{% endif %}>
+            
+            {% elif field.field_type == 'float' %}
+                <input type="number" name="{{ field.label }}" step="0.01" {% if field.required %}required{% endif %}>
+            
+            {% elif field.field_type == 'boolean' %}
+                <label style="display:flex; align-items:center; gap:8px;">
+                    <input type="checkbox" name="{{ field.label }}">
+                    <span>是 / 否</span>
+                </label>
+            
+            {% elif field.field_type == 'date' %}
+                <input type="date" name="{{ field.label }}" {% if field.required %}required{% endif %}>
+            
+            {% elif field.field_type == 'datetime' %}
+                <input type="datetime-local" name="{{ field.label }}" {% if field.required %}required{% endif %}>
+            
+            {% elif field.field_type == 'image' %}
+                <input type="text" name="{{ field.label }}" placeholder="输入图片URL">
+            
+            {% elif field.field_type == 'file' %}
+                <input type="text" name="{{ field.label }}" placeholder="输入文件URL">
+            
+            {% else %}
+                <input type="text" name="{{ field.label }}" {% if field.required %}required{% endif %}>
+            {% endif %}
+            
+            {% if field.options %}
+                {% if field.options.placeholder %}
+                <small style="color:#888;">{{ field.options.placeholder }}</small>
+                {% endif %}
+            {% endif %}
+        </div>
+        {% endfor %}
+        
+        <button type="submit" class="submit-btn">📤 提交数據</button>
+    </form>
+    
+    <a href="{% url 'user_portal:department_forms' department.pk %}" class="back-link">⬅ 返回表格列表</a>
+</div>
+{% endblock %}

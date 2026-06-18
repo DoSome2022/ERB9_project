@@ -1,0 +1,253 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<style>
+  /* ===== 漢未風格 · 儀表盤入口 =====
+     靈感來源：漢代漆器、雲氣紋、魏晉風骨
+     色調：墨黑 (#2a2018) · 玉綠 (#5a7a6a) · 陶土褐 (#8b6f47) · 古銅金 (#b8860b) · 素絹 (#f5efe0)
+  */
+
+  /* --- 全局漢未基調 --- */
+  .module {
+    background: #f5efe0 !important;
+  }
+
+  /* --- 標題裝飾 --- */
+  .portal-section-title {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin: 20px 0 18px;
+    color: #2a2018;
+    font-size: 1.15em;
+    font-weight: bold;
+    letter-spacing: 3px;
+    font-family: "KaiTi","STKaiti","Noto Serif TC",serif;
+  }
+  .portal-section-title::before,
+  .portal-section-title::after {
+    content: '';
+    flex: 1;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #b8860b, #5a7a6a, transparent);
+  }
+
+  /* --- 入口網格（含新卡片） --- */
+  .dashboard-portals {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 22px;
+    margin: 20px 0;
+  }
+
+  /* --- 卡片基底：漢未漆器風 --- */
+  .portal-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 20px;
+    border-radius: 4px;                /* 漢代方正感，不用太圓 */
+    text-decoration: none;
+    color: #f5efe0;                    /* 素絹色文字 */
+    font-size: 1.15em;
+    font-weight: bold;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgba(42, 32, 24, 0.25);
+    min-height: 130px;
+    border: 2px solid transparent;
+    font-family: "KaiTi","STKaiti","Noto Serif TC",serif;
+  }
+
+  /* --- 頂部雲氣紋裝飾帶 --- */
+  .portal-card::before {
+    content: '☁ ⚡ ☁';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background: linear-gradient(90deg, #b8860b, #5a7a6a, #b8860b, #5a7a6a);
+    letter-spacing: 6px;
+    font-size: 0.5em;
+    color: rgba(245, 239, 224, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* --- 四角幾何紋（漢代漆器常見方角紋） --- */
+  .portal-card::after {
+    content: '◆';
+    position: absolute;
+    bottom: 6px;
+    right: 10px;
+    font-size: 0.7em;
+    color: rgba(245, 239, 224, 0.15);
+  }
+
+  .portal-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 28px rgba(42, 32, 24, 0.4);
+  }
+
+  .portal-card .icon {
+    font-size: 2.6em;
+    margin-bottom: 8px;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+  }
+  .portal-card .label {
+    font-size: 1.05em;
+    letter-spacing: 3px;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  }
+  .portal-card .sub-label {
+    font-size: 0.72em;
+    opacity: 0.85;
+    margin-top: 6px;
+    font-weight: normal;
+    letter-spacing: 1px;
+  }
+
+  /* ===== 各卡片配色（漢未五色） ===== */
+
+  /* --- 自定義儀表盤：墨黑底 ✦ 古銅金框 ✦ 玉綠綴 --- */
+  .portal-custom {
+    background: linear-gradient(145deg, #2a2018 0%, #1a1410 100%);
+    border-color: #b8860b;
+  }
+  .portal-custom:hover {
+    background: linear-gradient(145deg, #3a3028 0%, #2a2018 100%);
+    border-color: #d4a017;
+  }
+
+  /* --- 真・儀表盤：陶土褐底 ✦ 素絹色框 --- */
+  .portal-true {
+    background: linear-gradient(145deg, #5a3a28 0%, #3a2518 100%);
+    border-color: #f5efe0;
+  }
+  .portal-true:hover {
+    background: linear-gradient(145deg, #6a4a38 0%, #4a3528 100%);
+    border-color: #fff8ee;
+  }
+
+  /* --- ✨ 新增：表格管理 ✦ 玉綠底 ✦ 墨黑框 --- */
+  .portal-tables {
+    background: linear-gradient(145deg, #3a5a4a 0%, #2a4a3a 100%);
+    border-color: #2a2018;
+  }
+  .portal-tables:hover {
+    background: linear-gradient(145deg, #4a6a5a 0%, #3a5a4a 100%);
+    border-color: #1a1008;
+  }
+
+  /* --- 數據管理卡片區（統一漢未風） --- */
+  .data-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+  }
+  .data-card {
+    padding: 16px 14px;
+    background: #ede4d0;
+    border: 1px solid #c8b89a;
+    text-decoration: none;
+    color: #2a2018;
+    border-radius: 4px;
+    font-size: 0.95em;
+    transition: all 0.2s;
+    font-family: "KaiTi","STKaiti","Noto Serif TC",serif;
+    letter-spacing: 1px;
+    position: relative;
+  }
+  .data-card:hover {
+    background: #dcc8a8;
+    border-color: #b8860b;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(42, 32, 24, 0.15);
+  }
+
+  /* --- 頁腳提示漢未風 --- */
+  .han-footer-tip {
+    margin-top: 30px;
+    padding: 16px 20px;
+    background: #2a2018;
+    color: #f5efe0;
+    border-radius: 4px;
+    border-left: 6px solid #b8860b;
+    font-family: "KaiTi","STKaiti","Noto Serif TC",serif;
+    font-size: 0.9em;
+    letter-spacing: 1px;
+  }
+  .han-footer-tip strong {
+    color: #d4a017;
+  }
+
+  /* --- 響應式 --- */
+  @media (max-width: 768px) {
+    .dashboard-portals {
+      grid-template-columns: 1fr;
+    }
+    .portal-card {
+      min-height: 110px;
+      padding: 20px;
+    }
+    .data-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+</style>
+
+<div class="module" style="padding: 20px;">
+  <h2 style="color:#2a2018; font-family:'KaiTi','STKaiti','Noto Serif TC',serif; letter-spacing:4px; border-bottom:2px solid #b8860b; padding-bottom:10px;">
+    🏛️ 主控臺
+  </h2>
+  <p style="color:#5a4a3a; margin-bottom:20px; font-style:italic; letter-spacing:1px;">
+    「運籌帷幄之中，決勝千里之外。」
+  </p>
+
+  <!-- ===== 儀表盤入口（含新卡片） ===== -->
+  <div class="portal-section-title">📜 儀表盤</div>
+  <div class="dashboard-portals">
+
+    <!-- 自定義儀表盤 · 墨黑漆器風 -->
+    <a href="{% url 'custom_dashboard:dashboard_main' %}" class="portal-card portal-custom">
+      <div class="icon">📊</div>
+      <div class="label">自定義儀表盤</div>
+      <div class="sub-label">部門總覽 · 表格數據 · 最近記錄</div>
+    </a>
+
+    <!-- 真・儀表盤 · 陶土褐風 -->
+    <a href="{% url 'user_portal:true_dashboard' %}" class="portal-card portal-true">
+      <div class="icon">📈</div>
+      <div class="label">真・儀表盤</div>
+      <div class="sub-label">SVG 圖表 · 多部門篩選 · 會議模式</div>
+    </a>
+
+    <!-- ✨ 新增：表格管理 · 玉綠風 -->
+    <a href="/admin/tables/" class="portal-card portal-tables">
+      <div class="icon">📋</div>
+      <div class="label">表格管理</div>
+      <div class="sub-label">欄位定義 · 數據記錄 · 結構維護</div>
+    </a>
+
+  </div>
+
+  <!-- ===== 數據管理快捷連結 ===== -->
+  <div style="margin-top:25px;">
+    <div class="portal-section-title">📂 數據管理</div>
+    <div class="data-grid">
+      <a href="/admin/report/report/" class="data-card">📜 報告管理</a>
+      <a href="/admin/report/category/" class="data-card">📂 分類目錄</a>
+      <a href="/admin/report/productiontype/" class="data-card">🔍 產業類型</a>
+      <a href="/admin/report/productionmonth/" class="data-card">📅 月份數據</a>
+    </div>
+  </div>
+
+  <!-- ===== 頁腳提示 ===== -->
+  <div class="han-footer-tip">
+    💡 <strong>提示：</strong>上方三座儀表盤已就位。墨黑（自定義）、陶褐（真儀表）、玉綠（表格管理），各司其職，井然有序。
+  </div>
+</div>
+{% endblock %}

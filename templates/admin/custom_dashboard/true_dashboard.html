@@ -1,0 +1,272 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+  /* --- 全局漢風覆蓋 --- */
+  #content, .module { background-color: #f4e8d3 !important; color: #2c2c2c; font-family: "KaiTi","STKaiti","Noto Serif TC",serif !important; }
+  
+  /* --- 可折疊篩選器 --- */
+  .filter-container { margin: 15px 0; }
+  .filter-container details { background: #fffdf8; border: 2px solid #d4af37; border-radius: 8px; overflow: hidden; }
+  .filter-container summary { 
+    padding: 12px 18px; cursor: pointer; font-weight: bold; color: #8b0000; 
+    background: linear-gradient(135deg, #fffdf8, #f5f0e6);
+    display: flex; align-items: center; justify-content: space-between;
+    user-select: none;
+  }
+  .filter-container summary:hover { background: #f5f0e6; }
+  .filter-container summary::-webkit-details-marker { display: none; }
+  .filter-container summary::after { 
+    content: '▼'; font-size: 0.8em; color: #8b6f47; transition: transform 0.2s;
+  }
+  .filter-container details[open] summary::after { transform: rotate(180deg); }
+  .filter-body { padding: 15px 18px; border-top: 1px solid #d4af37; }
+  .dept-grid { 
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px;
+    max-height: 300px; overflow-y: auto; padding: 5px;
+  }
+  .dept-grid::-webkit-scrollbar { width: 6px; }
+  .dept-grid::-webkit-scrollbar-thumb { background: #d4af37; border-radius: 3px; }
+  .dept-grid::-webkit-scrollbar-track { background: #f4e8d3; }
+  .dept-item { 
+    display: flex; align-items: center; gap: 6px; padding: 6px 10px;
+    background: #faf6ee; border: 1px solid #e8d8c0; border-radius: 4px;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .dept-item:hover { background: #e8d8c0; border-color: #d4af37; }
+  .dept-item input[type="checkbox"] { 
+    accent-color: #8b0000; width: 16px; height: 16px; cursor: pointer;
+  }
+  .dept-item label { cursor: pointer; font-size: 0.9em; color: #2c241b; flex: 1; }
+  .filter-actions { 
+    display: flex; gap: 10px; margin-top: 12px; padding-top: 12px;
+    border-top: 1px solid #e8d8c0; flex-wrap: wrap;
+  }
+  .filter-btn { 
+    padding: 8px 20px; border: 1px solid #d4af37; border-radius: 4px;
+    cursor: pointer; font-size: 0.9em; font-family: inherit;
+  }
+  .btn-apply { background: #8b0000; color: #fff; border-color: #8b0000; }
+  .btn-apply:hover { background: #5a0000; }
+  .btn-clear { background: #fffdf8; color: #5c4a32; }
+  .btn-clear:hover { background: #e8d8c0; }
+  
+  /* --- 當前選擇標籤 --- */
+  .selected-tags { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+  .selected-tag { 
+    background: #8b0000; color: #fdf6e3; padding: 4px 12px; border-radius: 12px;
+    font-size: 0.85em; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .selected-tag a { color: #fdf6e3; text-decoration: none; font-weight: bold; }
+  .selected-tag a:hover { color: #d4af37; }
+  
+  /* --- KPI 網格 --- */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; margin: 20px 0; }
+  
+  /* --- 圖表網格 --- */
+  .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(450px, 1fr)); gap: 20px; margin: 20px 0; }
+  .chart-card { background: #fffdf8; border: 2px solid #d4af37; border-radius: 8px; padding: 18px; box-shadow: 0 4px 12px rgba(30,20,10,0.1); }
+  .chart-card h3 { color: #8b0000; margin: 0 0 12px; border-bottom: 1px solid #d4af37; padding-bottom: 8px; font-size: 1.1em; }
+  .chart-card svg { display: block; margin: 0 auto; max-width: 100%; }
+  .chart-note { text-align: center; color: #5c4a32; font-size: 0.85em; margin: 8px 0 0; font-style: italic; }
+  
+  /* --- 最近記錄表格 --- */
+  .recent-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  .recent-table th { background: #8b6f47; color: #fdf6e3; padding: 10px; text-align: left; font-weight: normal; }
+  .recent-table td { padding: 10px; border-bottom: 1px solid #d4c5a9; }
+  .recent-table tbody tr:nth-child(even) { background: #e8d8c0; }
+  .recent-table tbody tr:nth-child(odd) { background: #f4e8d3; }
+  .recent-table tbody tr:hover { background: #dcc8a8; }
+  
+  .empty-msg { padding: 30px; text-align: center; color: #886633; font-style: italic; }
+  .page-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+  .page-header h2 { margin: 0; }
+  .page-subtitle { color: #5c4a32; margin: 5px 0 0; }
+  
+  @media screen and (max-width: 768px) {
+    .chart-grid { grid-template-columns: 1fr; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .dept-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  }
+</style>
+{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+    &rsaquo; <a href="{% url 'user_portal:true_dashboard' %}">真・儀表盤</a>
+    &rsaquo; {{ selected_text }}
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="module" style="padding:22px;">
+    <!-- ===== 頂部標題 ===== -->
+    <div class="page-header">
+        <div>
+            <h2 style="color:#8b0000;margin:0;">
+                📈 真・
+                {% if selected_text != '全部部門' %}
+                <span style="font-size:0.7em;color:#8b6f47;">（{{ selected_text }}）</span>
+                {% endif %}
+            </h2>
+            <p class="page-subtitle">純 Django 渲染 · 無 JavaScript · 選擇部門切換數據視角</p>
+        </div>
+    </div>
+    
+    <!-- ===== 可折疊多選部門篩選器 ===== -->
+    <div class="filter-container">
+        <details {% if selected_dept_ids %}open{% endif %}>
+            <summary>
+                <span>🏢 選擇部門（{{ all_departments|length }} 個可選）</span>
+                <span style="font-size:0.8em;color:#8b6f47;font-weight:normal;">
+                    {% if selected_dept_ids %}已選 {{ selected_dept_ids|length }} 個{% endif %}
+                </span>
+            </summary>
+            <div class="filter-body">
+                <form method="get" id="dept-filter-form">
+                    <div class="dept-grid">
+                        {% for dept in all_departments %}
+                        <div class="dept-item">
+                            <input type="checkbox" name="dept_ids" value="{{ dept.pk }}" 
+                                   id="dept_{{ dept.pk }}"
+                                   {% if dept.pk in selected_dept_ids %}checked{% endif %}>
+                            <label for="dept_{{ dept.pk }}">🏢 {{ dept.name }}</label>
+                        </div>
+                        {% empty %}
+                        <p style="color:#886633;">暫無部門，請先去 Admin 建立部門。</p>
+                        {% endfor %}
+                    </div>
+                    <div class="filter-actions">
+                        <button type="submit" class="filter-btn btn-apply">📊 套用篩選</button>
+                        <a href="{% url 'user_portal:true_dashboard' %}" class="filter-btn btn-clear" style="text-decoration:none;">🗑️ 清除全部</a>
+                        <span style="font-size:0.85em;color:#5c4a32;align-self:center;">
+                            {% if selected_dept_ids %}
+                            已選擇 {{ selected_dept_ids|length }} 個部門
+                            {% else %}
+                            目前顯示全部部門
+                            {% endif %}
+                        </span>
+                    </div>
+                </form>
+            </div>
+        </details>
+    </div>
+    
+    <!-- ===== 當前選擇標籤 ===== -->
+    {% if selected_dept_ids %}
+    <div class="selected-tags">
+        {% for dept in all_departments %}
+            {% if dept.pk in selected_dept_ids %}
+            <span class="selected-tag">
+                🏢 {{ dept.name }}
+                <a href="?dept_ids={% for did in selected_dept_ids %}{% if did != dept.pk %}{{ did }},{% endif %}{% endfor %}">✕</a>
+            </span>
+            {% endif %}
+        {% endfor %}
+    </div>
+    {% endif %}
+    
+    <!-- ===== KPI 卡片 ===== -->
+    <div class="kpi-grid">
+        {{ kpi_cards.total_records|safe }}
+        {{ kpi_cards.total_departments|safe }}
+        {{ kpi_cards.total_forms|safe }}
+        {{ kpi_cards.monthly_new|safe }}
+    </div>
+    
+    <!-- ===== 圖表區域 ===== -->
+    <div class="chart-grid">
+        <div class="chart-card">
+            <h3>📈 每月提交趨勢</h3>
+            {% if line_chart_svg %}{{ line_chart_svg|safe }}{% else %}<p class="empty-msg">暫無足夠數據</p>{% endif %}
+            <p class="chart-note">各月奏摺提交量變化</p>
+        </div>
+        <div class="chart-card">
+            <h3>🥧 各部門記錄佔比</h3>
+            {% if donut_chart_svg %}{{ donut_chart_svg|safe }}{% else %}<p class="empty-msg">暫無數據</p>{% endif %}
+            <p class="chart-note">各部門數據量佔比</p>
+        </div>
+    </div>
+    
+    <div class="chart-grid">
+        <div class="chart-card">
+            <h3>📊 各表格記錄數 Top 8</h3>
+            {% if bar_chart_svg %}{{ bar_chart_svg|safe }}{% else %}<p class="empty-msg">暫無數據</p>{% endif %}
+            <p class="chart-note">最活躍的八個表格</p>
+        </div>
+        <div class="chart-card">
+            <h3>🎯 六部考績 · 雷達圖</h3>
+            {% if radar_chart_svg %}{{ radar_chart_svg|safe }}{% else %}<p class="empty-msg">暫無數據</p>{% endif %}
+            <p class="chart-note">吏戶禮兵刑工六部綜合能力評比</p>
+        </div>
+    </div>
+    
+    <div class="chart-grid">
+        <div class="chart-card">
+            <h3>🔥 十二時辰 · 奏摺提交活躍度</h3>
+            {% if heatmap_svg %}{{ heatmap_svg|safe }}{% else %}<p class="empty-msg">暫無數據</p>{% endif %}
+            <p class="chart-note">越紅表示該時段提交越活躍</p>
+        </div>
+        <div class="chart-card">
+            <h3>🌊 錢糧流水 · 記錄數增減變化</h3>
+            {% if waterfall_svg %}{{ waterfall_svg|safe }}{% else %}<p class="empty-msg">暫無數據</p>{% endif %}
+            <p class="chart-note">紅色為增加，褐色為減少，金色為總計</p>
+        </div>
+    </div>
+    
+    <div class="chart-grid">
+        <div class="chart-card">
+            <h3>📊 各州府貢賦 · 部門提交趨勢堆疊</h3>
+            {% if stacked_area_svg %}{{ stacked_area_svg|safe }}{% else %}<p class="empty-msg">暫無數據</p>{% endif %}
+            <p class="chart-note">各部門隨時間變化的累積貢獻</p>
+        </div>
+        <div class="chart-card">
+            <h3>🎯 本月進度儀表</h3>
+            {% if gauge_svg %}{{ gauge_svg|safe }}{% else %}<p class="empty-msg">暫無數據</p>{% endif %}
+            <p class="chart-note">深紅=優秀，金色=警告，褐色=危險</p>
+        </div>
+    </div>
+    
+    <div class="chart-grid">
+        <div class="chart-card">
+            <h3>⚔️ 將士戰功 · 字段數與記錄數關係</h3>
+            {% if scatter_svg %}{{ scatter_svg|safe }}{% else %}<p class="empty-msg">暫無數據</p>{% endif %}
+            <p class="chart-note">每個點代表一個表格，懸停查看詳情</p>
+        </div>
+        <div class="chart-card">
+            <h3>🕐 最近提交記錄</h3>
+            {% if recent_records %}
+            <table class="recent-table">
+                <thead>
+                    <tr><th>#</th><th>表格</th><th>部門</th><th>時間</th></tr>
+                </thead>
+                <tbody>
+                    {% for rec in recent_records %}
+                    <tr>
+                        <td>{{ rec.pk }}</td>
+                        <td>{{ rec.form.name }}</td>
+                        <td>{{ rec.department.name|default:"-" }}</td>
+                        <td>{{ rec.submitted_at|date:"m-d H:i" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" class="empty-msg">暫無記錄</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="empty-msg">暫無記錄</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- ===== 頁腳 ===== -->
+    <div style="margin-top:25px;padding:12px;background:#2c241b;color:#f5f0e6;border-radius:6px;text-align:center;font-size:0.9em;">
+        💡 當前查看：<strong>{{ selected_text }}</strong>
+        · 數據更新於 {% now "Y-m-d H:i" %} ·
+        <a href="{% url 'user_portal:true_dashboard' %}" style="color:#d4af37;">清除篩選</a>
+    </div>
+</div>
+{% endblock %}
